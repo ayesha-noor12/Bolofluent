@@ -1,7 +1,9 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-# Create the application object.
-# Every endpoint we write gets attached to this "app".
+from app.db.session import get_db
+
 app = FastAPI(
     title="Bolo Fluent API",
     description="Backend for the Bolo Fluent English learning app",
@@ -9,17 +11,21 @@ app = FastAPI(
 )
 
 
-# A "decorator": it registers the function below as the handler
-# for GET requests to the URL /health.
 @app.get("/health")
-def health():
-    # We return a normal Python dictionary.
-    # FastAPI converts it to JSON automatically: {"status": "ok"}
-    return {"status": "ok"}
+def health(db: Session = Depends(get_db)):
+    # Ask MySQL the simplest possible question. If it answers, the connection works.
+    try:
+        db.execute(text("SELECT 1"))
+        database = "ok"
+    except Exception:
+        database = "unreachable"
+
+    return {
+        "status": "ok" if database == "ok" else "degraded",
+        "database": database,
+    }
 
 
-# A second endpoint to practise "path parameters".
-# Whatever is written in place of {name} in the URL arrives in the variable name.
 @app.get("/hello/{name}")
 def say_hello(name: str):
     return {"message": f"Hello {name}, welcome to Bolo Fluent!"}
