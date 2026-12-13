@@ -66,3 +66,74 @@ class WritingResult {
             .toList(),
       );
 }
+
+/// GET /writing/topics/random  (backend TopicOut)
+class WritingTopic {
+  WritingTopic({required this.topicId, required this.level, required this.prompt});
+
+  final int topicId;
+  final String level;          // A1..C1
+  final String prompt;
+
+  factory WritingTopic.fromJson(Map<String, dynamic> json) => WritingTopic(
+        topicId: json['topic_id'] as int,
+        level: json['level'] as String,
+        prompt: json['prompt'] as String,
+      );
+}
+
+/// One row of GET /writing/submissions  (backend SubmissionSummary)
+class SubmissionSummary {
+  SubmissionSummary({
+    required this.submissionId,
+    required this.topic,
+    required this.score,
+    required this.estimatedLevel,
+    required this.errorCount,
+    required this.warningCount,
+    required this.createdAt,
+  });
+
+  final int submissionId;
+  final String topic;
+  final int score;
+  final String estimatedLevel;
+  final int errorCount;
+  final int warningCount;
+  final DateTime createdAt;
+
+  factory SubmissionSummary.fromJson(Map<String, dynamic> json) => SubmissionSummary(
+        submissionId: json['submission_id'] as int,
+        topic: json['topic'] as String,
+        score: json['score'] as int,
+        estimatedLevel: json['estimated_level'] as String,
+        errorCount: json['error_count'] as int,
+        warningCount: json['warning_count'] as int,
+        createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+      );
+}
+
+/// GET /writing/submissions/{id}  (backend SubmissionOut = feedback + topic + text)
+class SubmissionDetail {
+  SubmissionDetail({
+    required this.submissionId,
+    required this.topic,
+    required this.text,
+    required this.createdAt,
+    required this.result,
+  });
+
+  final int submissionId;
+  final String topic;
+  final String text;
+  final DateTime createdAt;
+  final WritingResult result;
+
+  factory SubmissionDetail.fromJson(Map<String, dynamic> json) => SubmissionDetail(
+        submissionId: json['submission_id'] as int,
+        topic: json['topic'] as String,
+        text: json['text'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String).toLocal(),
+        result: WritingResult.fromJson(json),     // same fields as a fresh check
+      );
+}

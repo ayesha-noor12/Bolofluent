@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
-import '../../core/config.dart';
 import '../auth/auth_service.dart';
 import '../learning/learn_screen.dart';
 import '../writing/writing_start_screen.dart';
@@ -85,8 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: _loading ? const LinearProgressIndicator() : Text(_status),
               ),
             ),
-            const SizedBox(height: 4),
-            Text('Server address: $apiBaseUrl', style: const TextStyle(fontSize: 12)),
+            
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _loading ? null : _checkBackend,

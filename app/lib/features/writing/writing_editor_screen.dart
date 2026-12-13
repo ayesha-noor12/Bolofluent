@@ -13,11 +13,14 @@ final RegExp _wordPattern = RegExp(r"[A-Za-z0-9']+");   // same rule as backend 
 int countWords(String text) => _wordPattern.allMatches(text).length;
 
 class WritingEditorScreen extends StatefulWidget {
-  const WritingEditorScreen({super.key, required this.topic, this.checkText});
+  const WritingEditorScreen({super.key, required this.topic, this.topicId, this.checkText});
 
   final String topic;
 
-  /// Tests pass a fake checker; the real app uses the repository.
+  /// Set when the topic came from "Random topic"; null = the learner typed their own.
+  final int? topicId;
+
+  /// Tests pass a fake checker; the real app saves through the repository.
   final Future<WritingResult> Function(String text)? checkText;
 
   @override
@@ -37,9 +40,16 @@ class _WritingEditorScreenState extends State<WritingEditorScreen> {
     super.dispose();
   }
 
+  /// Real app: POST /writing/submissions with the topic (saved to history).
+  Future<WritingResult> _saveAndCheck(String text) => WritingRepository().submit(
+        text: text,
+        topicId: widget.topicId,
+        topicText: widget.topicId == null ? widget.topic : null,
+      );
+
   Future<void> _submit() async {
     setState(() => _checking = true);
-    final check = widget.checkText ?? WritingRepository().check;
+    final check = widget.checkText ?? _saveAndCheck;
     try {
       final result = await check(_controller.text);
       if (!mounted) return;

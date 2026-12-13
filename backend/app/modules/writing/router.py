@@ -75,12 +75,3 @@ def one_submission(
     return submission
 
 
-@router.post("/check", response_model=TextCheckResponse)
-async def check_text(body: TextCheckRequest, engine: AIEvaluationEngine = Depends(get_ai_engine)):
-    """TEMPORARY: check without saving (works before Supabase is connected). Remove later."""
-    try:
-        return await service.check_text(body.text, engine)
-    except WritingValidationError as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(error))
-    except AIServiceUnavailable:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, AI_UNAVAILABLE)
