@@ -9,3 +9,5 @@ __pycache__/
 
 # Editor
 .vscode/
+# Downloaded datasets (big, and anyone can download them again)
+backend/ml/data/
