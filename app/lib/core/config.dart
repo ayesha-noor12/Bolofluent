@@ -9,3 +9,7 @@ const String apiBaseUrl = String.fromEnvironment(
 /// true  → learning screens use in-app demo data (no login/database needed)
 /// false → real backend. Run with: --dart-define=DEMO_DATA=false  (after Supabase is connected)
 const bool useDemoData = bool.fromEnvironment('DEMO_DATA', defaultValue: true);
+
+/// Supabase project (from env.json via --dart-define-from-file).
+const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');
+const String supabasePublishableKey = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');

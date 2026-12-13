@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
 import '../../core/config.dart';
+import '../auth/auth_service.dart';
 import '../learning/learn_screen.dart';
 import '../writing/writing_start_screen.dart';
 
@@ -31,6 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final load = widget.loadHealth ?? () => ApiClient.instance.get('/health');
       final health = await load();
+      if (!mounted) return;                      // screen closed (e.g. logged out) meanwhile
       setState(
         () => _status =
             'Server: ${health['status']}\n'
@@ -38,16 +40,35 @@ class _HomeScreenState extends State<HomeScreen> {
             'LanguageTool: ${health['languagetool']}',
       );
     } on ApiException catch (error) {
-      setState(() => _status = error.message);
+      if (mounted) setState(() => _status = error.message);
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _logout() async {
+    try {
+      await AuthService.instance.signOut();      // AuthGate sees "no session" → shows Login
+    } on AuthFailure catch (failure) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure.message)));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bolo Fluent')),
+      appBar: AppBar(
+        title: const Text('Bolo Fluent'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Log out',
+            onPressed: _logout,
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

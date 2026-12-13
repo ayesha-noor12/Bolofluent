@@ -69,6 +69,7 @@ def get_current_user(
         profile = Profile(
             user_id=user_id,
             full_name=metadata.get("full_name") or "Learner",
+            is_adult=bool(metadata.get("is_adult", False)),
         )
         db.add(profile)
         db.commit()

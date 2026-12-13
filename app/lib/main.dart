@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'features/home/home_screen.dart';
+import 'core/config.dart';
+import 'features/auth/auth_gate.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (supabaseUrl.isEmpty || supabasePublishableKey.isEmpty) {
+    throw StateError('Supabase settings missing. Run with --dart-define-from-file=env.json');
+  }
+  await Supabase.initialize(url: supabaseUrl, anonKey: supabasePublishableKey);
   runApp(const BoloFluentApp());
 }
 
@@ -15,10 +22,10 @@ class BoloFluentApp extends StatelessWidget {
       title: 'Bolo Fluent',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),   // simple purple theme
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
+      home: const AuthGate(),
     );
   }
 }
