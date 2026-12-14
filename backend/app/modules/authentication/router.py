@@ -2,13 +2,13 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from fastapi.responses import JSONResponse, RedirectResponse
 from urllib.parse import urlencode
 
-from app.core.config import get_settings
-from app.core.errors import AppError
-from app.middleware.auth_middleware import CurrentUser, get_auth_service, get_current_user
-from app.schemas.auth_schema import (ApiResponse, AuthData, ErrorResponse, ForgotPasswordRequest, LoginRequest,
+from app.modules.authentication.config import get_settings
+from app.modules.authentication.errors import AppError
+from app.modules.authentication.middleware import CurrentUser, get_auth_service, get_current_user
+from app.modules.authentication.schemas import (ApiResponse, AuthData, ErrorResponse, ForgotPasswordRequest, LoginRequest,
                                      OAuthUrlData, RefreshRequest, ResetPasswordRequest, SignupData,
                                      SignupRequest, UserOut)
-from app.services.auth_service import AuthService
+from app.modules.authentication.service import AuthService
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 

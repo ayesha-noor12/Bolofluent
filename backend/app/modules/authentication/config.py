@@ -1,14 +1,22 @@
 from functools import lru_cache
+from pathlib import Path
 
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_ROOT = Path(__file__).resolve().parents[4]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    # Same .env files as app/core/config.py (BoloFluent/.env, then backend/.env)
+    model_config = SettingsConfigDict(env_file=(_ROOT / ".env", _ROOT / "backend" / ".env"), env_file_encoding="utf-8", extra="ignore")
 
     supabase_url: str
-    supabase_anon_key: str
-    supabase_service_role_key: str
+    # Supabase calls these "anon / publishable" and "service_role / secret" keys; either name works
+    supabase_anon_key: str = Field(
+        validation_alias=AliasChoices("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY"))
+    supabase_service_role_key: str = Field(
+        validation_alias=AliasChoices("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY"))
 
     backend_url: str = "http://localhost:8000"
     frontend_url: str = "http://localhost:3000"

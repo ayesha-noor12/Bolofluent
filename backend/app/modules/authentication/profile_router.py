@@ -1,9 +1,9 @@
 """Example protected routes. Uses the user's own token so Supabase RLS is enforced."""
 from fastapi import APIRouter, Depends
 
-from app.middleware.auth_middleware import CurrentUser, get_auth_service, get_current_user, require_admin
-from app.schemas.auth_schema import ApiResponse, ErrorResponse, ProfileUpdateRequest
-from app.services.auth_service import AuthService
+from app.modules.authentication.middleware import CurrentUser, get_auth_service, get_current_user, require_admin
+from app.modules.authentication.schemas import ApiResponse, ErrorResponse, ProfileUpdateRequest
+from app.modules.authentication.service import AuthService
 
 router = APIRouter(prefix="/api", tags=["Profile (protected)"])
 E = {c: {"model": ErrorResponse} for c in (400, 401, 403, 404, 422)}

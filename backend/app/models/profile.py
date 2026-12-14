@@ -19,6 +19,11 @@ class Profile(Base):
 
     full_name: Mapped[str] = mapped_column(String(100))          # SRDS 3.1.1: register with name
 
+    # Filled by the authentication module (email/password or Google sign-in)
+    email: Mapped[str | None] = mapped_column(String(255))
+    avatar_url: Mapped[str | None] = mapped_column(String(500))
+    auth_provider: Mapped[str] = mapped_column(String(20), default="email", server_default="email")
+
     role: Mapped[str] = mapped_column(
         Enum("learner", "admin", name="user_role"), default="learner"
     )                                                            # SRDS 3.1.1: separate roles

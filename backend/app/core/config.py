@@ -6,7 +6,9 @@ ROOT_DIR = Path(__file__).resolve().parents[3]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ROOT_DIR / ".env", extra="ignore")
+    # Reads BoloFluent/.env, then backend/.env (values in backend/.env win)
+    model_config = SettingsConfigDict(
+        env_file=(ROOT_DIR / ".env", ROOT_DIR / "backend" / ".env"), extra="ignore")
 
     # Database + login (Supabase)
     database_url: str
@@ -19,6 +21,9 @@ class Settings(BaseSettings):
     # AI services
     languagetool_url: str = "http://localhost:8010"
     level_model_path: str = "ml/models/level_classifier.joblib"
+    # Backup grammar checker used when LanguageTool is down (python -m ml.download_grammar_model)
+    grammar_backup_enabled: bool = True
+    grammar_backup_model_path: str = "ml/models/grammar_t5"
 
     # Writing practice rules (SRDS 4.3.4: tunable without changing code)
     writing_min_words: int = 30
@@ -39,6 +44,17 @@ class Settings(BaseSettings):
     checkpoint_pass_mark: int = 70
     heartbeat_interval_sec: int = 15      # app sends a heartbeat this often
     heartbeat_timeout_sec: int = 45       # SRDS 3.1.4: no heartbeat for 45 s → end attempt
+
+    # Weakness detection + learning plan (SRDS 3.1.9, UC-08)
+    weakness_window_days: int = 30        # only look at the last 30 days of activity
+    weakness_half_life_days: float = 14   # a mistake 14 days old counts half as much
+    weakness_min_score: float = 10       # below this (0–100) it is not called a weakness
+    weakness_min_quiz_answers: int = 2    # need at least this many answers on a topic
+    plan_length_days: int = 7             # UC-08 step 4: new plan when the old one is 7+ days old
+    plan_top_weaknesses: int = 3          # how many weaknesses one plan targets
+    plan_max_tasks: int = 6
+    plan_foundation_score: int = 40       # average writing score below this → foundation plan
+    plan_foundation_texts: int = 3        # short texts asked for in a foundation plan
 
 
 settings = Settings()

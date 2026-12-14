@@ -5,6 +5,8 @@ os.environ.setdefault("SUPABASE_ANON_KEY", "anon-test")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "service-test")
 os.environ.setdefault("BACKEND_URL", "http://testserver")
 os.environ.setdefault("FRONTEND_URL", "http://localhost:3000")
+# The tests expect the Google callback to answer with JSON, whatever the real .env says
+os.environ["OAUTH_SUCCESS_REDIRECT"] = ""
 
 from types import SimpleNamespace  # noqa: E402
 
@@ -12,10 +14,13 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from supabase_auth.errors import AuthApiError  # noqa: E402
 
-from app.core.config import get_settings  # noqa: E402
+from app.modules.authentication.config import get_settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.middleware.auth_middleware import get_auth_service  # noqa: E402
-from app.services.auth_service import AuthService  # noqa: E402
+from app.modules.authentication.middleware import get_auth_service  # noqa: E402
+from app.modules.authentication.service import AuthService  # noqa: E402
+
+# app.main may already have read the real .env; use the test values above instead
+get_settings.cache_clear()
 
 VALID_TOKEN = "valid-access-token"
 

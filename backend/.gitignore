@@ -7,3 +7,5 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+# Downloaded Hugging Face models (large; get them with python -m ml.download_grammar_model)
+ml/models/grammar_t5/

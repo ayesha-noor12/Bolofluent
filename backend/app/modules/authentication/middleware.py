@@ -5,10 +5,10 @@ from typing import Any
 from fastapi import Depends, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from app.core.config import get_settings
-from app.core.errors import AppError
-from app.core.supabase import get_admin_client, new_anon_client, user_scoped_client
-from app.services.auth_service import AuthService
+from app.modules.authentication.config import get_settings
+from app.modules.authentication.errors import AppError
+from app.modules.authentication.supabase_client import get_admin_client, new_anon_client, user_scoped_client
+from app.modules.authentication.service import AuthService
 
 bearer_scheme = HTTPBearer(auto_error=False, description="Supabase access token")
 

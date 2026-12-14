@@ -10,8 +10,8 @@ from supabase import Client
 from supabase_auth import SyncMemoryStorage
 from supabase_auth.errors import AuthApiError, AuthError
 
-from app.core.config import Settings
-from app.core.errors import AppError
+from app.modules.authentication.config import Settings
+from app.modules.authentication.errors import AppError
 
 logger = logging.getLogger("app.auth")
 
@@ -71,7 +71,7 @@ class AuthService:
     # ---------------- helpers ----------------
     def _get_profile(self, user_id: str) -> dict[str, Any] | None:
         try:
-            res = self.admin.table("profiles").select("*").eq("id", user_id).maybe_single().execute()
+            res = self.admin.table("profiles").select("*").eq("user_id", user_id).maybe_single().execute()
         except Exception:
             logger.exception("Profile lookup failed")
             return None
@@ -209,7 +209,7 @@ class AuthService:
         meta = user.user_metadata or {}
         existing = self._get_profile(str(user.id)) or {}
         row = {
-            "id": str(user.id),
+            "user_id": str(user.id),
             "email": user.email,
             # keep a name the user already edited; fill it only if empty
             "full_name": existing.get("full_name") or meta.get("full_name") or meta.get("name"),
@@ -217,7 +217,7 @@ class AuthService:
             "auth_provider": existing.get("auth_provider") or (user.app_metadata or {}).get("provider") or "google",
         }
         try:
-            res = self.admin.table("profiles").upsert(row, on_conflict="id").execute()
+            res = self.admin.table("profiles").upsert(row, on_conflict="user_id").execute()
             return (res.data or [existing or row])[0]
         except Exception:
             logger.exception("Profile upsert after Google sign-in failed")
@@ -285,7 +285,7 @@ class AuthService:
     # ---------------- profile (RLS-protected) ----------------
     def get_profile(self, access_token: str, user_id: str) -> dict[str, Any]:
         client = self.user_client(access_token)
-        res = client.table("profiles").select("*").eq("id", user_id).maybe_single().execute()
+        res = client.table("profiles").select("*").eq("user_id", user_id).maybe_single().execute()
         if not res or not res.data:
             raise AppError(status.HTTP_404_NOT_FOUND, "Profile not found")
         return res.data
@@ -295,7 +295,7 @@ class AuthService:
             raise AppError(status.HTTP_400_BAD_REQUEST, "Nothing to update")
         changes["updated_at"] = datetime.now(timezone.utc).isoformat()
         client = self.user_client(access_token)
-        res = client.table("profiles").update(changes).eq("id", user_id).execute()
+        res = client.table("profiles").update(changes).eq("user_id", user_id).execute()
         if not res.data:
             raise AppError(status.HTTP_404_NOT_FOUND, "Profile not found")
         return res.data[0]

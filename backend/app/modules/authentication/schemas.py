@@ -2,7 +2,7 @@ from typing import Generic, TypeVar
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from app.utils.validators import clean_full_name, validate_password_strength
+from app.modules.authentication.validators import clean_full_name, validate_password_strength
 
 T = TypeVar("T")
 

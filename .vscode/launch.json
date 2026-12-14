@@ -1,0 +1,30 @@
+{
+    // Press F5 and pick "Bolo Fluent: server + test page".
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Bolo Fluent: backend server",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": ["app.main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"],
+            "cwd": "${workspaceFolder}/backend",
+            "jinja": true,
+            "justMyCode": true
+        },
+        {
+            "name": "Bolo Fluent: open test page",
+            "type": "chrome",
+            "request": "launch",
+            "url": "http://localhost:8000/app/",
+            "webRoot": "${workspaceFolder}/dummy_frontend"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Bolo Fluent: server + test page",
+            "configurations": ["Bolo Fluent: backend server", "Bolo Fluent: open test page"],
+            "stopAll": true
+        }
+    ]
+}

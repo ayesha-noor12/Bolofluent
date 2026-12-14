@@ -31,6 +31,16 @@ class LocalAIEngine(AIEvaluationEngine):
                 if attempt == 2:
                     raise AIServiceUnavailable("LanguageTool is not reachable")
 
+    # LanguageTool files some capital-letter rules under TYPOS (spelling), e.g. "i" -> "I".
+    # For learners that is a capital-letter mistake, so we move them to CASING.
+    CASING_RULES = {"I_LOWERCASE", "EN_I_LOWERCASE", "LC_AFTER_PERIOD"}
+
+    @staticmethod
+    def _category(rule: dict) -> str:
+        if rule["id"] in LocalAIEngine.CASING_RULES:
+            return "CASING"
+        return rule["category"]["id"]
+
     @staticmethod
     def _to_issues(data: dict) -> list[TextIssue]:
         """Convert LanguageTool's JSON into our TextIssue objects."""
@@ -42,7 +52,7 @@ class LocalAIEngine(AIEvaluationEngine):
                     length=match["length"],
                     message=match["message"],
                     rule_id=match["rule"]["id"],
-                    tool_category=match["rule"]["category"]["id"],
+                    tool_category=LocalAIEngine._category(match["rule"]),
                     replacements=[r["value"] for r in match.get("replacements", [])][:3],
                 )
             )

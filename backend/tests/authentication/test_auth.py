@@ -1,6 +1,6 @@
 from supabase_auth.errors import AuthApiError
 
-from tests.conftest import make_session, make_user
+from tests.authentication.conftest import make_session, make_user
 
 GOOD = {"full_name": "Ayesha Noor", "email": "ayesha@example.com", "password": "StrongPassword123!"}
 

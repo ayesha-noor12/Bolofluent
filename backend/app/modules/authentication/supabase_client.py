@@ -9,7 +9,7 @@ from functools import lru_cache
 from supabase import Client, ClientOptions, create_client
 from supabase_auth import SyncMemoryStorage
 
-from app.core.config import get_settings
+from app.modules.authentication.config import get_settings
 
 
 def new_anon_client(storage: SyncMemoryStorage | None = None) -> Client:

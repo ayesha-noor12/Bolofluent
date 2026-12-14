@@ -1,16 +1,11 @@
 fastapi
 uvicorn[standard]
-<<<<<<< HEAD
 supabase
 python-dotenv
 pydantic[email]
 pydantic-settings
-httpx
-pytest
-=======
 sqlalchemy
 psycopg[binary]
-pydantic-settings
 alembic
 pyjwt[crypto]
 httpx
@@ -19,4 +14,8 @@ scikit-learn
 joblib
 pandas
 numpy
->>>>>>> a4a3fb95c29db3affa33dea9351f97cbcfee40e9
+transformers<5
+sentencepiece
+huggingface_hub
+# CPU-only torch (smaller): pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch
