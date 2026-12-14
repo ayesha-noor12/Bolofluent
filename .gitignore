@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets (passwords, keys) — NEVER upload
+.env
+
+# Editor
+.vscode/
+# Downloaded datasets (big, and anyone can download them again)
+backend/ml/data/
+
+app/env.json

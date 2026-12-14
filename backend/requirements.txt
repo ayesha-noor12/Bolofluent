@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg[binary]
+pydantic-settings
+alembic
+pyjwt[crypto]
+httpx
+pytest
+scikit-learn
+joblib
+pandas
+numpy
