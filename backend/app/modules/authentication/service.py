@@ -22,8 +22,9 @@ _ERROR_MAP: dict[str, tuple[int, str]] = {
     "user_already_exists": (409, "An account with this email already exists"),
     "email_exists": (409, "An account with this email already exists"),
     "weak_password": (400, "Password is too weak"),
-    "same_password": (400, "New password must be different from the old one"),
-    "otp_expired": (400, "This link is invalid or has expired. Request a new one"),
+    "same_password": (400, "New password must be different from the old one. Request a new code and try again"),
+    "otp_expired": (400, "This code or link is wrong or has expired. Request a new one"),
+    "email_address_not_authorized": (503, "We could not send the email. Please try again later"),
     "bad_jwt": (401, "Invalid or expired token"),
     "session_not_found": (401, "Session not found. Please log in again"),
     "session_expired": (401, "Session expired. Please log in again"),
@@ -118,14 +119,14 @@ class AuthService:
 
     # ---------------- email / password ----------------
     def signup(self, full_name: str, email: str, password: str, city: str | None, is_adult: bool) -> dict:
-        client = self.new_anon()
+        client = self.new_anon(flow_type="implicit")
         try:
             res = client.auth.sign_up({
                 "email": email.lower(),
                 "password": password,
                 "options": {
                     "data": {"full_name": full_name, "city": city, "is_adult": is_adult},
-                    "email_redirect_to": self.s.frontend_url.split(",")[0].strip(),
+                    "email_redirect_to": self.s.signup_email_url,
                 },
             })
         except Exception as exc:
@@ -257,21 +258,24 @@ class AuthService:
 
     # ---------------- password recovery ----------------
     def forgot_password(self, email: str) -> None:
-        client = self.new_anon()
+        client = self.new_anon(flow_type="implicit")
         try:
-            client.auth.reset_password_for_email(email.lower(), {"redirect_to": self.s.supabase_redirect_url})
+            client.auth.reset_password_for_email(email.lower(), {"redirect_to": self.s.reset_email_url})
         except Exception as exc:
-            # Never reveal whether the email exists; just log the type.
-            logger.warning("Password recovery request failed: %s", type(exc).__name__)
+            # Never reveal whether the email exists; just log the reason.
+            logger.warning("Password reset email not sent: %s (%s)", type(exc).__name__, getattr(exc, "code", None))
 
-    def reset_password(self, token_hash: str, new_password: str) -> None:
+    def reset_password(self, new_password: str, token_hash: str | None = None,
+                       email: str | None = None, code: str | None = None) -> None:
+        """Checks the emailed link (token_hash) or the emailed code, then sets the new password."""
+        proof = {"token_hash": token_hash} if token_hash else {"email": email.lower(), "token": code.strip()}
         client = self.new_anon()
         try:
-            res = client.auth.verify_otp({"token_hash": token_hash, "type": "recovery"})
+            res = client.auth.verify_otp({**proof, "type": "recovery"})
         except Exception as exc:
-            raise _to_app_error(exc, fallback_msg="This link is invalid or has expired. Request a new one")
+            raise _to_app_error(exc, fallback_msg=_ERROR_MAP["otp_expired"][1])
         if not res.session:
-            raise AppError(status.HTTP_400_BAD_REQUEST, "This link is invalid or has expired. Request a new one")
+            raise AppError(*_ERROR_MAP["otp_expired"])
         try:
             client.auth.update_user({"password": new_password})
         except Exception as exc:

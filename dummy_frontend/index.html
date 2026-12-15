@@ -77,6 +77,7 @@
     <h2>Log in</h2>
     <label>Email</label><input id="loginEmail" type="email" autocomplete="email">
     <label>Password</label><input id="loginPass" type="password" autocomplete="current-password">
+    <div id="loginMsg"></div>
     <div class="row">
       <button onclick="login()">Log in</button>
       <button class="google" onclick="google()">Continue with Google</button>
@@ -84,16 +85,22 @@
   </div>
   <div class="card">
     <h2>Create account</h2>
-    <label>Full name</label><input id="suName">
-    <label>Email</label><input id="suEmail" type="email">
-    <label>Password (8+ chars, upper, lower, number, symbol)</label><input id="suPass" type="password">
+    <label>Name (one name, letters only)</label><input id="suName" autocomplete="given-name">
+    <label>Email (must end in @gmail.com)</label><input id="suEmail" type="email">
+    <label>Password (8+ chars, upper, lower, number, symbol)</label><input id="suPass" type="password" autocomplete="new-password">
+    <div id="suMsg"></div>
     <label><input id="suAdult" type="checkbox" style="width:auto"> I am 18 or older</label>
     <div class="row"><button onclick="signup()">Sign up</button></div>
   </div>
   <div class="card">
     <h2>Forgot password</h2>
     <label>Email</label><input id="fpEmail" type="email">
-    <div class="row"><button class="ghost" onclick="forgot()">Send reset email</button></div>
+    <div class="row"><button class="ghost" onclick="forgot()">1. Send reset code</button></div>
+    <div id="codeBox"><label>Code from the email</label><input id="rpCode" inputmode="numeric" autocomplete="one-time-code"></div>
+    <label>New password (8+ chars, upper, lower, number, symbol)</label><input id="rpPass" type="password" autocomplete="new-password">
+    <label>New password again</label><input id="rpPass2" type="password" autocomplete="new-password">
+    <div id="rpMsg"></div>
+    <div class="row"><button onclick="resetPassword()">2. Save new password</button></div>
   </div>
   <div class="card">
     <h2>Last response</h2>
@@ -171,12 +178,22 @@ const tok = {
   clear() { localStorage.removeItem("bf_access"); localStorage.removeItem("bf_refresh"); },
 };
 
-// After Google sign-in the backend sends us back here with tokens in the URL (#access_token=...)
-(function readGoogleRedirect() {
+// The password-reset email link opens this page with ?token_hash=...&type=recovery
+let resetToken = null;
+(function readResetLink() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("type") !== "recovery" || !q.get("token_hash")) return;
+  resetToken = q.get("token_hash");
+  document.getElementById("codeBox").style.display = "none";
+  history.replaceState(null, "", location.pathname);
+})();
+
+// Google sign-in and the "confirm your email" link come back here with tokens in the URL (#access_token=...)
+(function readLoginRedirect() {
   if (!location.hash) return;
   const p = new URLSearchParams(location.hash.slice(1));
   if (p.get("access_token")) { tok.set(p.get("access_token"), p.get("refresh_token")); show("login"); setTimeout(loadMe, 0); }
-  if (p.get("error")) { alert("Google sign-in failed: " + p.get("error")); }
+  if (p.get("error")) { alert("Sign-in failed: " + (p.get("error_description") || p.get("error"))); }
   history.replaceState(null, "", location.pathname);
 })();
 
@@ -225,18 +242,31 @@ async function checkHealth() {
 }
 
 // ---------- auth ----------
+function say(id, ok, text) { document.getElementById(id).innerHTML = `<p><span class="pill ${ok ? "ok" : "bad"}">${ok ? "OK" : "Problem"}</span> ${esc(text)}</p>`; }
 async function login() {
-  const r = await call("POST", "/api/auth/login", { email: val("loginEmail"), password: val("loginPass") });
-  out("authOut", r);
+  const r = await call("POST", "/api/auth/login", { email: val("loginEmail"), password: document.getElementById("loginPass").value });
+  out("authOut", r); say("loginMsg", r.ok, errMsg(r));
   if (r.ok) { tok.set(r.data.data.session.access_token, r.data.data.session.refresh_token); refreshHeader(r.data.data.user); loadMe(); }
 }
 async function signup() {
-  const r = await call("POST", "/api/auth/signup", { full_name: val("suName"), email: val("suEmail"), password: val("suPass"), is_adult: document.getElementById("suAdult").checked });
-  out("authOut", r);
+  const r = await call("POST", "/api/auth/signup", { full_name: val("suName"), email: val("suEmail"), password: document.getElementById("suPass").value, is_adult: document.getElementById("suAdult").checked });
+  out("authOut", r); say("suMsg", r.ok, errMsg(r));
   const s = r.ok && r.data.data.session;
   if (s) { tok.set(s.access_token, s.refresh_token); refreshHeader(r.data.data.user); }
 }
-async function forgot() { out("authOut", await call("POST", "/api/auth/forgot-password", { email: val("fpEmail") })); }
+async function forgot() {
+  const r = await call("POST", "/api/auth/forgot-password", { email: val("fpEmail") });
+  out("authOut", r); say("rpMsg", r.ok, errMsg(r));
+  if (r.ok) { resetToken = null; document.getElementById("codeBox").style.display = "block"; }
+}
+async function resetPassword() {
+  const new_password = document.getElementById("rpPass").value;
+  if (new_password !== document.getElementById("rpPass2").value) return say("rpMsg", false, "The two passwords are not the same");
+  const proof = resetToken ? { token_hash: resetToken } : { email: val("fpEmail"), code: val("rpCode") };
+  const r = await call("POST", "/api/auth/reset-password", { ...proof, new_password });
+  out("authOut", r); say("rpMsg", r.ok, errMsg(r));
+  if (r.ok) { tok.clear(); refreshHeader(); }
+}
 function google() { location.href = API + "/api/auth/google"; }
 async function loadMe() {
   const r = await call("GET", "/api/auth/me");
@@ -337,7 +367,7 @@ async function loadProfile() {
 }
 
 // ---------- start ----------
-countWords(); refreshHeader(); show("status"); checkHealth();
+countWords(); refreshHeader(); show(resetToken ? "login" : "status"); checkHealth();
 if (tok.access) loadMe();
 </script>
 </body>

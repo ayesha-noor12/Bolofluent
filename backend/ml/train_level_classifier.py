@@ -1,10 +1,11 @@
 """Train the writing level classifier (SRDS 3.3.3, target ≥70% accuracy — SRDS 4.3.3).
 
 Run from the backend folder:
-    python -m ml.train_level_classifier --data ml/data/cefr_leveled_texts.csv --text-col text --label-col label
+    python -m ml.train_level_classifier --data ml/models/data/cefr_leveled_texts.csv
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import joblib
@@ -41,6 +42,9 @@ def adjacent_accuracy(y_true, y_pred) -> float:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")       # Windows cannot always print symbols like ≥
+    TEST_SPLIT_PATH.parent.mkdir(parents=True, exist_ok=True)
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", required=True)
     parser.add_argument("--text-col", default="text")

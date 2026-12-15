@@ -20,7 +20,7 @@ class Settings(BaseSettings):
 
     backend_url: str = "http://localhost:8000"
     frontend_url: str = "http://localhost:3000"
-    supabase_redirect_url: str = "http://localhost:3000/reset-password"
+    supabase_redirect_url: str | None = None  # page opened by the password-reset email link
     oauth_success_redirect: str | None = None
 
     oauth_cookie_name: str = "bf_oauth_verifier"
@@ -33,6 +33,17 @@ class Settings(BaseSettings):
     @property
     def google_callback_url(self) -> str:
         return f"{self.backend_url.rstrip('/')}/api/auth/google/callback"
+
+    @property
+    def signup_email_url(self) -> str:
+        """Page opened by the "confirm your email" link."""
+        return self.oauth_success_redirect or self.cors_origins[0]
+
+    @property
+    def reset_email_url(self) -> str:
+        """Page opened by the "reset your password" link."""
+        return (self.supabase_redirect_url or self.oauth_success_redirect
+                or f"{self.cors_origins[0]}/reset-password")
 
     @property
     def secure_cookies(self) -> bool:

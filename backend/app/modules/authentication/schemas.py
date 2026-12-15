@@ -1,8 +1,9 @@
 from typing import Generic, TypeVar
 
-from pydantic import BaseModel, EmailStr, Field, field_validator
+from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
-from app.modules.authentication.validators import clean_full_name, validate_password_strength
+from app.modules.authentication.validators import (clean_full_name, validate_gmail, validate_password_strength,
+                                                   validate_signup_name)
 
 T = TypeVar("T")
 
@@ -21,13 +22,14 @@ class ErrorResponse(BaseModel):
 
 # ---------- requests ----------
 class SignupRequest(BaseModel):
-    full_name: str = Field(examples=["Ayesha Noor"])
-    email: EmailStr = Field(examples=["ayesha@example.com"])
+    full_name: str = Field(examples=["Ayesha"], description="One name, letters only")
+    email: EmailStr = Field(examples=["ayesha@gmail.com"], description="Must end in @gmail.com")
     password: str = Field(examples=["StrongPassword123!"])
     city: str | None = Field(default=None, max_length=100, description="Used later for peer matching")
     is_adult: bool = Field(default=False, description="Confirms 18+ (required for peer features)")
 
-    _name = field_validator("full_name")(classmethod(lambda cls, v: clean_full_name(v)))
+    _name = field_validator("full_name")(classmethod(lambda cls, v: validate_signup_name(v)))
+    _email = field_validator("email")(classmethod(lambda cls, v: validate_gmail(v)))
     _pw = field_validator("password")(classmethod(lambda cls, v: validate_password_strength(v)))
 
 
@@ -45,10 +47,19 @@ class ForgotPasswordRequest(BaseModel):
 
 
 class ResetPasswordRequest(BaseModel):
-    token_hash: str = Field(min_length=1, description="token_hash from the reset email link")
-    new_password: str
+    """Prove who you are with email + code, or with the token_hash from the email link."""
+    email: EmailStr | None = None
+    code: str | None = Field(default=None, pattern=r"^\s*\d{6,10}\s*$", description="Code from the reset email")
+    token_hash: str | None = Field(default=None, min_length=1, description="token_hash from the reset email link")
+    new_password: str = Field(examples=["StrongPassword123!"])
 
     _pw = field_validator("new_password")(classmethod(lambda cls, v: validate_password_strength(v)))
+
+    @model_validator(mode="after")
+    def _has_proof(self):
+        if not self.token_hash and not (self.email and self.code):
+            raise ValueError("Enter your email and the code from the reset email")
+        return self
 
 
 class ProfileUpdateRequest(BaseModel):

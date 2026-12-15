@@ -19,3 +19,5 @@ sentencepiece
 huggingface_hub
 # CPU-only torch (smaller): pip install torch --index-url https://download.pytorch.org/whl/cpu
 torch
+matplotlib
+ipykernel
