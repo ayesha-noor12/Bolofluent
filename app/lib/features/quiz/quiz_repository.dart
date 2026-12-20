@@ -1,7 +1,5 @@
 import '../../core/api_client.dart';
-import '../../core/config.dart';
-import '../learning/learning_repository.dart';
-import 'demo_quiz_repository.dart';
+import '../../core/repositories.dart';
 import 'quiz_models.dart';
 
 abstract class QuizRepository {
@@ -39,5 +37,6 @@ class ApiQuizRepository implements QuizRepository {
   }
 }
 
-QuizRepository quizRepository() =>
-    useDemoData ? DemoQuizRepository(demoLearningRepository) : ApiQuizRepository();
+/// Demo or real data, chosen in ONE place ([Repositories], from the USE_BACKEND switch).
+/// The demo quiz keeps the 15 s heartbeat local: it never calls the server.
+QuizRepository quizRepository() => Repositories.quiz();

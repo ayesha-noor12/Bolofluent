@@ -5,6 +5,11 @@ import 'package:flutter/services.dart';
 
 import '../../core/api_client.dart';
 import '../../core/screen_protection.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/widgets.dart';
 import 'quiz_models.dart';
 import 'quiz_repository.dart';
 
@@ -150,18 +155,15 @@ class _QuizScreenState extends State<QuizScreen> with WidgetsBindingObserver {
     final quiz = _quiz!;
     final unanswered = quiz.questions.length - _answers.length;
     if (unanswered > 0) {
-      final go = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Submit now?'),
-          content: Text('You have $unanswered unanswered question(s). They will count as wrong.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Keep answering')),
-            FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Submit')),
-          ],
-        ),
+      final go = await showBfConfirm(
+        context,
+        title: 'Submit now?',
+        message: 'You have $unanswered unanswered question(s). They will count as wrong.',
+        confirmLabel: 'Submit',
+        cancelLabel: 'Keep answering',
+        icon: Icons.send_outlined,
       );
-      if (go != true) return;
+      if (!go) return;
     }
     setState(() => _submitting = true);
     try {
@@ -177,27 +179,21 @@ class _QuizScreenState extends State<QuizScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _confirmQuit() async {
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Leave the quiz?'),
-        content: const Text('This will count as a failed attempt.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Stay')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Leave')),
-        ],
-      ),
+    final leave = await showBfConfirm(
+      context,
+      title: 'Leave the quiz?',
+      message: 'This will count as a failed attempt.',
+      confirmLabel: 'Leave',
+      cancelLabel: 'Stay',
+      icon: Icons.logout_rounded,
     );
-    if (leave == true) {
+    if (leave) {
       await _end('You left the quiz.', terminateReason: 'user_quit');
       if (mounted) Navigator.of(context).pop();          // returns null → no result page
     }
   }
 
-  // ---------- UI ----------
-
-  String _format(Duration d) =>
-      '${d.inMinutes.toString().padLeft(2, '0')}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+  // ---------- UI (restyled; the rules above are unchanged) ----------
 
   @override
   Widget build(BuildContext context) {
@@ -212,92 +208,121 @@ class _QuizScreenState extends State<QuizScreen> with WidgetsBindingObserver {
   }
 
   Widget _body(BuildContext context) {
-    if (_error != null) return _message(context, Icons.lock, _error!);
-    if (_endedMessage != null) return _message(context, Icons.block, _endedMessage!);
+    if (_error != null) return _message(context, Icons.lock_rounded, _error!);
+    if (_endedMessage != null) return _message(context, Icons.block_rounded, _endedMessage!);
     final quiz = _quiz;
-    if (quiz == null) return const Center(child: CircularProgressIndicator());
+    if (quiz == null) return const BfLoading(message: 'Preparing your quiz…');
 
     final question = quiz.questions[_index];
     final isLast = _index == quiz.questions.length - 1;
+    final long = question.options.any((o) => o.length > 22);
+    final image = question.imageKey;
     return Stack(children: [
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Text('Question ${_index + 1} of ${quiz.questions.length}'),
-            const Spacer(),
-            const Icon(Icons.timer_outlined, size: 18),
-            const SizedBox(width: 4),
-            Text(_format(_timeLeft),
-                style: TextStyle(color: _timeLeft.inSeconds < 60 ? Colors.red : null,
-                    fontWeight: FontWeight.bold)),
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // Header: round close, "Question 1 of 5", timer pill.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.md, AppSpacing.screen, 0),
+          child: Row(children: [
+            BfRoundIconButton(icon: Icons.close_rounded, tooltip: 'Leave the quiz', onPressed: _confirmQuit),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text('Question ${_index + 1} of ${quiz.questions.length}',
+                  maxLines: 2, style: AppText.labelSm.copyWith(color: AppColors.inkMuted)),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            BfTimerPill(remaining: _timeLeft),
           ]),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: (_index + 1) / quiz.questions.length),
-          const SizedBox(height: 24),
-          Text(question.prompt, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 16),
-          for (var i = 0; i < question.options.length; i++)
-            Card(
-              child: ListTile(
-                leading: Icon(_answers[question.questionId] == i
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked),
-                title: Text(question.options[i]),
-                selected: _answers[question.questionId] == i,
-                onTap: () => setState(() => _answers[question.questionId] = i),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.md, AppSpacing.screen, 0),
+          child: BfProgressBar(value: (_index + 1) / quiz.questions.length),
+        ),
+        Expanded(
+          child: LayoutBuilder(builder: (context, box) {
+            final imageSize = ((box.maxWidth - AppSpacing.screen * 2) * 0.6).clamp(120.0, 240.0);
+            return ListView(
+              key: ValueKey(_index),
+              padding: const EdgeInsets.all(AppSpacing.screen),
+              children: [
+                Text(question.prompt, textAlign: TextAlign.center, style: AppText.h1.copyWith(height: 1.2)),
+                if (image != null) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  Center(child: BfIllustration.object(image, size: imageSize)),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                Text('Pick the best answer', textAlign: TextAlign.center, style: AppText.body),
+                const SizedBox(height: AppSpacing.lg),
+                BfOptionGrid(forceColumn: long, children: [
+                  for (var i = 0; i < question.options.length; i++)
+                    BfOptionPill(
+                      label: question.options[i],
+                      alignStart: long,
+                      state: _answers[question.questionId] == i ? BfOptionState.selected : BfOptionState.idle,
+                      onTap: () => setState(() => _answers[question.questionId] = i),
+                    ),
+                ]),
+              ],
+            );
+          }),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xs, AppSpacing.screen, AppSpacing.lg),
+          child: Row(children: [
+            if (_index > 0) ...[
+              BfRoundIconButton(
+                icon: Icons.arrow_back_rounded,
+                tooltip: 'Previous question',
+                size: 60,
+                onPressed: () => setState(() => _index--),
               ),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+            Expanded(
+              child: isLast
+                  ? BfPillButton(label: 'Submit', loading: _submitting, onPressed: _submitting ? null : _submit)
+                  : BfPillButton(
+                      label: 'Next',
+                      trailingIcon: Icons.arrow_forward_rounded,
+                      onPressed: () => setState(() => _index++),
+                    ),
             ),
-          const Spacer(),
-          Row(children: [
-            OutlinedButton(
-              onPressed: _index > 0 ? () => setState(() => _index--) : null,
-              child: const Text('Back'),
-            ),
-            const Spacer(),
-            isLast
-                ? FilledButton(
-                    onPressed: _submitting ? null : _submit,
-                    child: Text(_submitting ? 'Submitting…' : 'Submit'),
-                  )
-                : FilledButton(
-                    onPressed: () => setState(() => _index++),
-                    child: const Text('Next'),
-                  ),
           ]),
-        ]),
-      ),
+        ),
+      ]),
       if (_warning) _warningOverlay(context),
     ]);
   }
 
   Widget _warningOverlay(BuildContext context) => Positioned.fill(
         child: Container(
-          color: Colors.black54,
+          color: AppColors.scrim,
           alignment: Alignment.center,
-          child: const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.warning_amber, size: 48, color: Colors.amber),
-                SizedBox(height: 8),
-                Text('Come back to the quiz!', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                Text('It ends in 5 seconds if you leave.'),
-              ]),
-            ),
+          padding: const EdgeInsets.all(AppSpacing.screen),
+          child: BfCard(
+            radius: AppRadius.xl,
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const BfIconBubble(Icons.warning_amber_rounded, size: 64, color: AppColors.warningBg, iconColor: AppColors.warning),
+              const SizedBox(height: AppSpacing.md),
+              Text('Come back to the quiz!', style: AppText.h2, textAlign: TextAlign.center),
+              const SizedBox(height: AppSpacing.xxs),
+              Text('It ends in 5 seconds if you leave.', style: AppText.body, textAlign: TextAlign.center),
+            ]),
           ),
         ),
       );
 
   Widget _message(BuildContext context, IconData icon, String text) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 64, color: Colors.red),
-            const SizedBox(height: 16),
-            Text(text, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back to lessons')),
+            const BfImageMascot(mood: MascotMood.sad, size: 130),
+            const SizedBox(height: AppSpacing.lg),
+            BfStatusPill('Quiz ended', icon: icon, color: AppColors.errorBg, textColor: AppColors.error),
+            const SizedBox(height: AppSpacing.md),
+            Text(text, textAlign: TextAlign.center, style: AppText.h2),
+            const SizedBox(height: AppSpacing.xl),
+            BfPillButton(label: 'Back to my journey', onPressed: () => Navigator.of(context).pop()),
           ]),
         ),
       );

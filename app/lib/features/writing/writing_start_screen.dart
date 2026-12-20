@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/navigation/bf_routes.dart';
+import '../../core/theme/app_accents.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/widgets.dart';
 import 'writing_editor_screen.dart';
 import 'writing_history_screen.dart';
 import 'writing_models.dart';
 import 'writing_repository.dart';
 
+/// Writing practice, step 1 (REAL backend): get a random topic for my level, or write my own.
+/// Layout: hero, the random topic (feature card once there is one), and the own-topic field.
 class WritingStartScreen extends StatefulWidget {
   const WritingStartScreen({super.key, this.repository});
 
@@ -17,7 +24,7 @@ class WritingStartScreen extends StatefulWidget {
 }
 
 class _WritingStartScreenState extends State<WritingStartScreen> {
-  late final WritingRepository _repository = widget.repository ?? WritingRepository();
+  late final WritingRepository _repository = widget.repository ?? writingRepository();
   final _topicController = TextEditingController();
 
   WritingTopic? _randomTopic;
@@ -37,100 +44,85 @@ class _WritingStartScreenState extends State<WritingStartScreen> {
       final topic = await _repository.randomTopic();
       if (mounted) setState(() => _randomTopic = topic);
     } on ApiException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.message)));
-      }
+      if (mounted) showBfSnackBar(context, error.message, onRetry: _getRandomTopic);
     } finally {
       if (mounted) setState(() => _loadingTopic = false);
     }
   }
 
-  void _openEditor({required String topic, int? topicId}) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => WritingEditorScreen(topic: topic, topicId: topicId),
-    ));
-  }
+  void _openEditor({required String topic, int? topicId}) =>
+      BfRoutes.push(context, WritingEditorScreen(topic: topic, topicId: topicId));
 
   @override
   Widget build(BuildContext context) {
     final randomTopic = _randomTopic;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Writing practice'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.history),
-            tooltip: 'My writing history',
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const WritingHistoryScreen())),
-          ),
-        ],
-      ),
+      appBar: bfAppBar(context, title: 'Writing practice', actions: [
+        BfRoundIconButton(
+          icon: Icons.history_rounded,
+          tooltip: 'My writing history',
+          onPressed: () => BfRoutes.push(context, WritingHistoryScreen(repository: widget.repository)),
+        ),
+      ]),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xs, AppSpacing.screen, AppSpacing.xxl),
         children: [
-          // ---- Option 1: a random topic for your level ----
-          Text('Get a topic', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          const Text('We pick a topic that fits your writing level.'),
-          const SizedBox(height: 12),
-          if (randomTopic != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    const Icon(Icons.lightbulb_outline),
-                    const SizedBox(width: 8),
-                    Chip(label: Text('Level ${randomTopic.level}')),
-                  ]),
-                  const SizedBox(height: 8),
-                  Text(randomTopic.prompt, style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: () =>
-                        _openEditor(topic: randomTopic.prompt, topicId: randomTopic.topicId),
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Write about this'),
+          const BfHeroTitle(
+            'Write it.\nGet clear feedback.',
+            subtitle: 'Grammar, spelling and style, each explained.',
+          ),
+          const SizedBox(height: AppSpacing.section),
+
+          // ---- Option 1: a random topic for my level ----
+          const BfSectionHeader(overline: 'OPTION 1', title: 'Get a topic'),
+          const SizedBox(height: AppSpacing.xs),
+          Text('We pick a topic that fits your writing level.', style: AppText.bodySm),
+          const SizedBox(height: AppSpacing.sm),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            child: randomTopic == null
+                ? const SizedBox.shrink()
+                : Padding(
+                    key: ValueKey(randomTopic.topicId),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: BfFeatureCard(
+                      icon: Icons.edit_note_rounded,
+                      accent: AppAccent.writing,
+                      heading: randomTopic.prompt,
+                      subtitle: 'Your topic · ${randomTopic.level}',
+                      status: 'Write about this',
+                      actionIcon: Icons.edit_outlined,
+                      actionTooltip: 'Write about this',
+                      onTap: () => _openEditor(topic: randomTopic.prompt, topicId: randomTopic.topicId),
+                    ),
                   ),
-                ]),
-              ),
-            ),
-          OutlinedButton.icon(
-            onPressed: _loadingTopic ? null : _getRandomTopic,
-            icon: _loadingTopic
-                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.shuffle),
-            label: Text(randomTopic == null ? 'Random topic' : 'Another topic'),
           ),
-
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Row(children: [
-              Expanded(child: Divider()),
-              Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('or')),
-              Expanded(child: Divider()),
-            ]),
+          BfPillButton(
+            label: randomTopic == null ? 'Random topic' : 'Another topic',
+            icon: Icons.shuffle_rounded,
+            variant: BfPillVariant.outline,
+            loading: _loadingTopic,
+            onPressed: _getRandomTopic,
           ),
+          const SizedBox(height: AppSpacing.lg),
+          const BfOrDivider(),
+          const SizedBox(height: AppSpacing.lg),
 
-          // ---- Option 2: your own topic ----
-          Text('Your own topic', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          TextField(
+          // ---- Option 2: my own topic ----
+          const BfSectionHeader(overline: 'OPTION 2', title: 'Your own topic'),
+          const SizedBox(height: AppSpacing.sm),
+          BfTextField(
+            label: 'Your topic',
             controller: _topicController,
+            hint: 'e.g. My best friend',
             maxLength: 300,
-            decoration: const InputDecoration(
-              labelText: 'Your topic',
-              hintText: 'e.g. My best friend',
-              border: OutlineInputBorder(),
-            ),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 8),
-          FilledButton.icon(
+          const SizedBox(height: AppSpacing.sm),
+          BfPillButton(
+            label: 'Start writing',
+            icon: Icons.edit_outlined,
             onPressed: _ownTopic.isEmpty ? null : () => _openEditor(topic: _ownTopic),
-            icon: const Icon(Icons.edit),
-            label: const Text('Start writing'),
           ),
         ],
       ),

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
@@ -18,7 +19,20 @@ class ApiClient {
   ApiClient._() {
     _addAuthInterceptor();          // runs once, when the single instance is created
   }
-  static final ApiClient instance = ApiClient._();
+
+  /// For test spies only: no interceptor, never used by the app.
+  @visibleForTesting
+  ApiClient.forTesting();
+
+  static ApiClient? _shared;
+  static ApiClient? _testOverride;
+
+  /// The shared client (created on first use; demo mode never touches it).
+  static ApiClient get instance => _testOverride ?? (_shared ??= ApiClient._());
+
+  /// Tests put a spy here to prove no backend call happens; null restores the real one.
+  @visibleForTesting
+  static set debugInstance(ApiClient? client) => _testOverride = client;
 
   final Dio _dio = Dio(BaseOptions(
     baseUrl: apiBaseUrl,
@@ -46,7 +60,7 @@ class ApiClient {
 
   // ---------------- Login token ----------------
 
-  /// Adds "Authorization: Bearer <token>" to every request (Supabase session token).
+  /// Adds `Authorization: Bearer <token>` to every request (Supabase session token).
   /// On 401 it refreshes the token once and retries; if that fails, it logs out.
   void _addAuthInterceptor() {
     _dio.interceptors.add(InterceptorsWrapper(

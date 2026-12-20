@@ -6,9 +6,11 @@ const String apiBaseUrl = String.fromEnvironment(
   defaultValue: 'http://10.0.2.2:8000',
 );
 
-/// true  → learning screens use in-app demo data (no login/database needed)
-/// false → real backend. Run with: --dart-define=DEMO_DATA=false  (after Supabase is connected)
-const bool useDemoData = bool.fromEnvironment('DEMO_DATA', defaultValue: true);
+/// THE one switch between demo data and the FastAPI backend (read once, at build time).
+///   false (default) → every module uses in-app demo data; the app never calls the backend.
+///   true            → modules use the real API:  flutter run --dart-define=USE_BACKEND=true
+/// Authentication is NOT affected: it always uses the real Supabase AuthService.
+const bool useBackend = bool.fromEnvironment('USE_BACKEND', defaultValue: false);
 
 /// Supabase project (from env.json via --dart-define-from-file).
 const String supabaseUrl = String.fromEnvironment('SUPABASE_URL');

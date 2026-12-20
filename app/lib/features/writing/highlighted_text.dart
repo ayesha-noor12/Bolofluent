@@ -1,10 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text.dart';
 import 'writing_models.dart';
 
-/// SRDS UC-04: errors in red, warnings in amber.
-Color issueColor(WritingIssue issue) => issue.isError ? Colors.red : Colors.amber.shade800;
+/// SRDS UC-04: errors in rose (red family), warnings in amber. Always shown with an icon and a word too.
+Color issueColor(WritingIssue issue) => issue.isError ? AppColors.error : AppColors.warning;
 
 /// Shows the learner's text with tappable wavy underlines under each issue.
 class HighlightedText extends StatefulWidget {
@@ -83,7 +85,6 @@ class _HighlightedTextState extends State<HighlightedText> {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16);
-    return Text.rich(TextSpan(style: style.copyWith(height: 1.6), children: _buildSpans()));
+    return Text.rich(TextSpan(style: AppText.bodyLg.copyWith(height: 1.7), children: _buildSpans()));
   }
 }

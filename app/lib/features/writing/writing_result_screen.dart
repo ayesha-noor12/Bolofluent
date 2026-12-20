@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/widgets.dart';
 import 'highlighted_text.dart';
 import 'writing_models.dart';
 
@@ -9,37 +14,37 @@ void showIssueSheet(BuildContext context, WritingIssue issue, String text) {
   final wrongText = text.substring(issue.offset.clamp(0, text.length), end);
   final color = issueColor(issue);
 
-  showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (_) => Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Icon(issue.isError ? Icons.error : Icons.warning_amber, color: color),
-            const SizedBox(width: 8),
-            Text('${issue.isError ? 'Error' : 'Warning'} · ${issue.category}',
-                style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-          ]),
-          const SizedBox(height: 16),
-          Text('"$wrongText"',
-              style: const TextStyle(fontSize: 18, decoration: TextDecoration.lineThrough)),
-          if (issue.suggestion != null)
-            Text('→ ${issue.suggestion}',
-                style: const TextStyle(
-                    fontSize: 18, color: Colors.green, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 12),
-          Text(issue.message),
-        ],
-      ),
+  showBfSheet<void>(
+    context,
+    builder: (_) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(children: [
+          Icon(issue.isError ? Icons.error_rounded : Icons.warning_amber_rounded, color: color),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text('${issue.isError ? 'Error' : 'Warning'} · ${issue.category}',
+                style: AppText.label.copyWith(color: color)),
+          ),
+        ]),
+        const SizedBox(height: AppSpacing.md),
+        Text('"$wrongText"',
+            style: AppText.h3.copyWith(decoration: TextDecoration.lineThrough, color: AppColors.inkMuted)),
+        if (issue.suggestion != null)
+          Text('→ ${issue.suggestion}', style: AppText.h3.copyWith(color: AppColors.success)),
+        const SizedBox(height: AppSpacing.sm),
+        Text(issue.message, style: AppText.body),
+      ],
     ),
   );
 }
 
-class WritingResultScreen extends StatelessWidget {
+enum _Tab { feedback, corrected }
+
+/// Writing feedback (REAL data): score, level, error/warning counts, the text with tappable
+/// underlines, the list of issues, and the corrected text.
+class WritingResultScreen extends StatefulWidget {
   const WritingResultScreen({
     super.key,
     required this.topic,
@@ -52,93 +57,155 @@ class WritingResultScreen extends StatelessWidget {
   final WritingResult result;
 
   @override
+  State<WritingResultScreen> createState() => _WritingResultScreenState();
+}
+
+class _WritingResultScreenState extends State<WritingResultScreen> {
+  _Tab _tab = _Tab.feedback;
+
+  @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Your feedback'),
-          bottom: const TabBar(tabs: [Tab(text: 'Feedback'), Tab(text: 'Corrected text')]),
-        ),
-        body: TabBarView(children: [_feedbackTab(context), _correctedTab(context)]),
+    return Scaffold(
+      appBar: bfAppBar(context, title: 'Your feedback'),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xs, AppSpacing.screen, AppSpacing.xxl),
+        children: [
+          _Summary(result: widget.result),
+          const SizedBox(height: AppSpacing.md),
+          BfSegmented<_Tab>(
+            options: _Tab.values,
+            selected: _tab,
+            onChanged: (tab) => setState(() => _tab = tab),
+            labelOf: (tab) => tab == _Tab.feedback ? 'Feedback' : 'Corrected text',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          ...(_tab == _Tab.feedback ? _feedback(context) : _corrected()),
+        ],
       ),
     );
   }
 
-  Widget _summary(BuildContext context) {
-    return Row(
-      children: [
-        Text('${result.score}', style: Theme.of(context).textTheme.displaySmall),
-        const Text(' / 100'),
-        const Spacer(),
-        Wrap(spacing: 6, children: [
-          Chip(label: Text('Level ${result.estimatedLevel}')),
-          Chip(
-            avatar: const Icon(Icons.error, color: Colors.red, size: 18),
-            label: Text('${result.errorCount}'),
-          ),
-          Chip(
-            avatar: Icon(Icons.warning_amber, color: Colors.amber.shade800, size: 18),
-            label: Text('${result.warningCount}'),
-          ),
-        ]),
-      ],
-    );
-  }
-
-  Widget _feedbackTab(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _summary(context),
-        const SizedBox(height: 8),
-        Text('Topic: $topic', style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: HighlightedText(
-              text: text,
-              issues: result.issues,
-              onIssueTap: (issue) => showIssueSheet(context, issue, text),
+  List<Widget> _feedback(BuildContext context) {
+    final r = widget.result;
+    return [
+      Text('Topic: ${widget.topic}', style: AppText.labelSm.copyWith(color: AppColors.inkMuted)),
+      const SizedBox(height: AppSpacing.xs),
+      BfCard(
+        child: HighlightedText(
+          text: widget.text,
+          issues: r.issues,
+          onIssueTap: (issue) => showIssueSheet(context, issue, widget.text),
+        ),
+      ),
+      const SizedBox(height: AppSpacing.xs),
+      Text('Tap an underlined part to see the fix.', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
+      const SizedBox(height: AppSpacing.lg),
+      if (r.issues.isEmpty)
+        const BfToneBanner(tone: BfTone.correct, title: 'No mistakes found', message: 'Great job! Try a longer text next time.'),
+      for (final (i, issue) in r.issues.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+          child: BfEntrance(
+            index: i,
+            child: BfCard(
+              padding: EdgeInsets.zero,
+              child: BfListTile(
+                icon: issue.isError ? Icons.error_rounded : Icons.warning_amber_rounded,
+                title: issue.message,
+                subtitle: issue.suggestion == null ? issue.category : '${issue.category} · Fix: ${issue.suggestion}',
+                onTap: () => showIssueSheet(context, issue, widget.text),
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        const Text('Tap an underlined part to see the fix.', style: TextStyle(fontSize: 12)),
-        const SizedBox(height: 16),
-        if (result.issues.isEmpty) const Text('No mistakes found. Great job! 🎉'),
-        ...result.issues.map((issue) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(issue.isError ? Icons.error : Icons.warning_amber,
-                  color: issueColor(issue)),
-              title: Text(issue.message),
-              subtitle: Text(issue.suggestion == null
-                  ? issue.category
-                  : '${issue.category} · Fix: ${issue.suggestion}'),
-              onTap: () => showIssueSheet(context, issue, text),
-            )),
-      ],
-    );
+    ];
   }
 
-  Widget _correctedTab(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Text('Corrected text', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: SelectableText(result.correctedText, style: const TextStyle(height: 1.6)),
-          ),
+  List<Widget> _corrected() => [
+        BfCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.check_circle_rounded, color: AppColors.success),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(child: Text('Corrected text', style: AppText.label.copyWith(color: AppColors.success))),
+            ]),
+            const SizedBox(height: AppSpacing.sm),
+            SelectableText(widget.result.correctedText, style: AppText.bodyLg.copyWith(height: 1.7)),
+          ]),
         ),
-        const SizedBox(height: 16),
-        Text('Your original text', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
-        Text(text, style: const TextStyle(height: 1.6)),
-      ],
+        const SizedBox(height: AppSpacing.md),
+        Text('YOUR ORIGINAL TEXT', style: AppText.overline.copyWith(color: AppColors.inkMuted)),
+        const SizedBox(height: AppSpacing.xs),
+        Text(widget.text, style: AppText.body.copyWith(height: 1.6, color: AppColors.inkMuted)),
+      ];
+}
+
+class _Summary extends StatelessWidget {
+  const _Summary({required this.result});
+
+  final WritingResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    return BfCard(
+      child: Row(children: [
+        BfProgressRing(
+          value: result.score / 100,
+          size: 96,
+          label: '${result.score}',
+          caption: '/ 100',
+          semanticLabel: 'Score ${result.score} of 100',
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            // Wraps the badge under the caption when the column is narrow.
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xxs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Estimated level', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
+                BfLevelBadge(result.estimatedLevel),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _Count(icon: Icons.error_rounded, color: AppColors.error, bg: AppColors.errorBg,
+                text: '${result.errorCount} ${result.errorCount == 1 ? 'error' : 'errors'}'),
+            const SizedBox(height: AppSpacing.xxs),
+            _Count(icon: Icons.warning_amber_rounded, color: AppColors.warning, bg: AppColors.warningBg,
+                text: '${result.warningCount} ${result.warningCount == 1 ? 'warning' : 'warnings'}'),
+            const SizedBox(height: AppSpacing.xxs),
+            Text('${result.wordCount} words', style: AppText.caption.copyWith(color: AppColors.inkMuted)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _Count extends StatelessWidget {
+  const _Count({required this.icon, required this.color, required this.bg, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final Color bg;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 2),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(AppRadius.pill)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: AppSpacing.xxs),
+        Flexible(
+          child: Text(text,
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: AppText.labelSm.copyWith(color: color)),
+        ),
+      ]),
     );
   }
 }

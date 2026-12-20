@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app/core/widgets/widgets.dart';
 import 'package:app/features/writing/writing_editor_screen.dart';
 import 'package:app/features/writing/writing_models.dart';
 import 'package:app/features/writing/writing_result_screen.dart';
+import 'test_helpers.dart';
 
 final fakeResult = WritingResult(
   wordCount: 31,
@@ -22,19 +24,17 @@ final fakeResult = WritingResult(
   ],
 );
 
-// FilledButton.icon creates a subclass, so we match "is FilledButton"
-Finder filledButton() => find.byWidgetPredicate((widget) => widget is FilledButton);
-
 void main() {
+  setUp(calmMotion);      // no endless animations, no TTS in tests (UI_SPEC §10)
+
   test('countWords ignores lone punctuation', () {
     expect(countWords('Hello , world !'), 2);
   });
 
   testWidgets('Check button unlocks only at 30 words', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: WritingEditorScreen(topic: 'Test', checkText: (_) async => fakeResult),
-    ));
-    FilledButton button() => tester.widget<FilledButton>(filledButton());
+    phoneSize(tester);
+    await tester.pumpWidget(themed(WritingEditorScreen(topic: 'Test', checkText: (_) async => fakeResult)));
+    BfPillButton button() => tester.widget<BfPillButton>(find.widgetWithText(BfPillButton, 'Check my writing'));
 
     expect(button().onPressed, isNull);
 
@@ -45,19 +45,28 @@ void main() {
     await tester.enterText(find.byType(TextField), List.filled(30, 'word').join(' '));
     await tester.pump();
     expect(button().onPressed, isNotNull);
+    expect(find.text('30 words · good length'), findsOneWidget);
   });
 
-  testWidgets('Result screen shows the score and opens the fix', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: WritingResultScreen(topic: 'Test', text: 'i has went home.', result: fakeResult),
-    ));
+  testWidgets('Result screen shows the score, counts with words, and opens the fix', (tester) async {
+    phoneSize(tester);
+    await tester.pumpWidget(themed(WritingResultScreen(topic: 'Test', text: 'i has went home.', result: fakeResult)));
+    await pumpABit(tester);
 
     expect(find.text('76'), findsOneWidget);
+    expect(find.text('1 error'), findsOneWidget);
+    expect(find.text('1 warning'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Use capital I.'));
-    await tester.tap(find.text('Use capital I.'));
-    await tester.pumpAndSettle();                   // wait for the bottom sheet animation
-
+    await tapOn(tester, 'Use capital I.');
     expect(find.text('→ I'), findsOneWidget);
+  });
+
+  testWidgets('Corrected text tab shows the corrected version', (tester) async {
+    phoneSize(tester);
+    await tester.pumpWidget(themed(WritingResultScreen(topic: 'Test', text: 'i has went home.', result: fakeResult)));
+    await pumpABit(tester);
+
+    await tapOn(tester, 'Corrected text');
+    expect(find.text('I went home.'), findsOneWidget);
   });
 }

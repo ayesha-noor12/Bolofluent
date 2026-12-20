@@ -1,6 +1,5 @@
 import '../../core/api_client.dart';
-import '../../core/config.dart';
-import 'demo_learning_repository.dart';
+import '../../core/repositories.dart';
 import 'learning_models.dart';
 
 /// What every learning data source must offer. Screens only know THIS.
@@ -30,9 +29,5 @@ class ApiLearningRepository implements LearningRepository {
       LevelProgress.fromJson(await _client.post('/lessons/$lessonId/complete', {}));
 }
 
-/// One shared demo learner (keeps progress while the app runs). Public so the demo quiz can use it.
-final DemoLearningRepository demoLearningRepository = DemoLearningRepository();
-
-/// Picks demo or real data from the DEMO_DATA switch.
-LearningRepository learningRepository() =>
-    useDemoData ? demoLearningRepository : ApiLearningRepository();
+/// Demo or real data, chosen in ONE place ([Repositories], from the USE_BACKEND switch).
+LearningRepository learningRepository() => Repositories.learning();

@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/navigation/bf_routes.dart';
+import '../../core/theme/app_accents.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text.dart';
+import '../../core/widgets/widgets.dart';
 import 'writing_models.dart';
 import 'writing_repository.dart';
 import 'writing_result_screen.dart';
@@ -12,6 +19,8 @@ final RegExp _wordPattern = RegExp(r"[A-Za-z0-9']+");   // same rule as backend 
 
 int countWords(String text) => _wordPattern.allMatches(text).length;
 
+/// Writing practice, step 2 (REAL backend): the editor with a live word counter.
+/// "Check my writing" saves and checks the text, then opens the feedback.
 class WritingEditorScreen extends StatefulWidget {
   const WritingEditorScreen({super.key, required this.topic, this.topicId, this.checkText});
 
@@ -40,8 +49,8 @@ class _WritingEditorScreenState extends State<WritingEditorScreen> {
     super.dispose();
   }
 
-  /// Real app: POST /writing/submissions with the topic (saved to history).
-  Future<WritingResult> _saveAndCheck(String text) => WritingRepository().submit(
+  /// Checks and saves to history: demo feedback, or POST /writing/submissions with the backend on.
+  Future<WritingResult> _saveAndCheck(String text) => writingRepository().submit(
         text: text,
         topicId: widget.topicId,
         topicText: widget.topicId == null ? widget.topic : null,
@@ -53,81 +62,108 @@ class _WritingEditorScreenState extends State<WritingEditorScreen> {
     try {
       final result = await check(_controller.text);
       if (!mounted) return;
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => WritingResultScreen(
-            topic: widget.topic, text: _controller.text, result: result),
-      ));
+      BfRoutes.push(context, WritingResultScreen(topic: widget.topic, text: _controller.text, result: result));
     } on ApiException catch (error) {
-      if (!mounted) return;
       // SRDS 3.3.1: problems shown at the bottom with a Retry button
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(error.message),
-        action: SnackBarAction(label: 'Retry', onPressed: _submit),
-      ));
+      if (mounted) showBfSnackBar(context, error.message, onRetry: _submit);
     } finally {
       if (mounted) setState(() => _checking = false);
     }
   }
 
-  String get _counterText {
-    if (_words < minWords) return '$_words words · write at least $minWords';
-    if (_words > maxWords) return '$_words words · maximum is $maxWords';
-    return '$_words words ✓';
-  }
-
-  Color _counterColor(BuildContext context) {
-    if (_words > maxWords) return Colors.red;
-    if (_words >= minWords) return Colors.green;
-    return Theme.of(context).colorScheme.onSurfaceVariant;
+  (IconData, Color, String) get _counter {
+    if (_words < minWords) return (Icons.edit_rounded, AppColors.inkMuted, '$_words words · write at least $minWords');
+    if (_words > maxWords) return (Icons.error_rounded, AppColors.error, '$_words words · too long, maximum is $maxWords');
+    return (Icons.check_circle_rounded, AppColors.success, '$_words words · good length');
   }
 
   @override
   Widget build(BuildContext context) {
+    final (icon, color, text) = _counter;
     return Scaffold(
-      appBar: AppBar(title: const Text('Write')),
+      appBar: bfAppBar(context, title: 'Write'),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text('Topic: ${widget.topic}',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                ),
+        child: Stack(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.screen, AppSpacing.xs, AppSpacing.screen, AppSpacing.md),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(AppRadius.lg)),
+                child: Row(children: [
+                  const BfIconBubble(Icons.lightbulb_outline_rounded),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: Text(widget.topic, style: AppText.label)),
+                ]),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.sm),
               Expanded(
-                child: TextField(
-                  controller: _controller,
-                  maxLines: null,
-                  expands: true,
-                  textAlignVertical: TextAlignVertical.top,
-                  keyboardType: TextInputType.multiline,
-                  decoration: const InputDecoration(
-                    hintText: 'Start writing here…',
-                    border: OutlineInputBorder(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: MediaQuery.sizeOf(context).height * 0.45),
+                  child: TextField(
+                    controller: _controller,
+                    maxLines: null,
+                    expands: true,
+                    enabled: !_checking,
+                    textAlignVertical: TextAlignVertical.top,
+                    keyboardType: TextInputType.multiline,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: AppText.bodyLg,
+                    decoration: InputDecoration(
+                      hintText: 'Start writing here…',
+                      filled: true,
+                      fillColor: AppColors.surface,
+                      contentPadding: const EdgeInsets.all(AppSpacing.md),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderSide: const BorderSide(color: AppColors.outline),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderSide: const BorderSide(color: AppColors.outline),
+                      ),
+                      disabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderSide: const BorderSide(color: AppColors.outline),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                      ),
+                    ),
+                    onChanged: (_) => setState(() {}),     // redraw → counter updates live
                   ),
-                  onChanged: (_) => setState(() {}),     // redraw → counter updates live
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(_counterText, style: TextStyle(color: _counterColor(context))),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: _canSubmit ? _submit : null,
-                icon: _checking
-                    ? const SizedBox(
-                        width: 16, height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.check),
-                label: Text(_checking ? 'Checking your writing…' : 'Check my writing'),
+              const SizedBox(height: AppSpacing.xs),
+              Semantics(
+                liveRegion: true,
+                child: Row(children: [
+                  Icon(icon, size: 18, color: color),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Expanded(child: Text(text, style: AppText.caption.copyWith(color: color))),
+                ]),
               ),
-            ],
+              const SizedBox(height: AppSpacing.xs),
+              BfProgressBar(value: _words / minWords, accent: AppAccent.writing, semanticLabel: '$_words of $minWords words'),
+              const SizedBox(height: AppSpacing.md),
+              BfPillButton(
+                label: 'Check my writing',
+                icon: Icons.spellcheck_rounded,
+                accent: AppAccent.writing,
+                loading: _checking,
+                onPressed: _canSubmit ? _submit : null,
+              ),
+            ]),
           ),
-        ),
+          if (_checking)
+            Positioned.fill(
+              child: ColoredBox(
+                color: AppColors.background.withValues(alpha: 0.92),
+                child: const BfLoadingMascot(message: 'Reading your writing…'),
+              ),
+            ),
+        ]),
       ),
     );
   }

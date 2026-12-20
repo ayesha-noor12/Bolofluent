@@ -6,6 +6,21 @@ class QuizQuestion {
   final String prompt;
   final List<String> options;
 
+  /// Picture for the question (a 3D image named after the key): the word the question is
+  /// about, taken from the quotes in the prompt ('What does "bread" mean?' → bread).
+  /// Null for questions without a quoted word (e.g. grammar gaps).
+  String? get imageKey {
+    final match = RegExp(r'"([^"]+)"').firstMatch(prompt);
+    if (match == null) return null;
+    final key = match
+        .group(1)!
+        .toLowerCase()
+        .replaceAll(RegExp(r"[^a-z0-9\s_-]"), '')
+        .trim()
+        .replaceAll(RegExp(r'[\s-]+'), '_');
+    return key.isEmpty ? null : key;
+  }
+
   factory QuizQuestion.fromJson(Map<String, dynamic> json) => QuizQuestion(
         questionId: json['question_id'] as int,
         prompt: json['prompt'] as String,

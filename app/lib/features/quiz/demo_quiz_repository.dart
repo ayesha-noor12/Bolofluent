@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../core/api_client.dart';
+import '../../core/constants/skills.dart';
 import '../learning/demo_learning_repository.dart';
 import 'quiz_models.dart';
 import 'quiz_repository.dart';
@@ -28,6 +29,7 @@ class DemoQuizRepository implements QuizRepository {
   DemoQuizRepository(this._learning);
 
   final DemoLearningRepository _learning;
+  static const int quizXp = 50;
   static const int _passMark = 70;
   static const Duration _duration = Duration(minutes: 10);
   static const Duration _heartbeatTimeout = Duration(seconds: 45);
@@ -58,6 +60,40 @@ class DemoQuizRepository implements QuizRepository {
           'There is / there are'),
       _DemoQuestion(9, '___ two chairs in the room.', ['There is', 'It is', 'There are', 'They is'], 2,
           'There is / there are'),
+      _DemoQuestion(10, 'What does "cook" mean?',
+          ['to make food hot and ready to eat', 'a small bowl for drinks', 'to stop sleeping', 'a place to buy food'],
+          0, 'In the kitchen'),
+    ],
+    3: [
+      _DemoQuestion(11, 'What does "breakfast" mean?',
+          ['the last meal of the day', 'the first meal of the day', 'a drink', 'the job you do'],
+          1, 'My day'),
+      _DemoQuestion(12, '___ she work here?', ['Do', 'Does', 'Is', 'Are'], 1, 'Present simple'),
+      _DemoQuestion(13, '___ you like tea?', ['Does', 'Is', 'Do', 'Am'], 2, 'Present simple'),
+      _DemoQuestion(14, 'What does "late" mean?',
+          ['after the usual time', 'very early', 'the end of the day', 'not old'],
+          0, 'Telling the time'),
+      _DemoQuestion(15, 'We watch TV in the ___.', ['breakfast', 'evening', 'station', 'cup'], 1, 'Telling the time'),
+    ],
+    4: [
+      _DemoQuestion(16, 'What does "market" mean?',
+          ['a place where trains stop', 'a place where doctors work', 'a place where people buy and sell food', 'a park'],
+          2, 'Around town'),
+      _DemoQuestion(17, 'I am ___ the station.', ['in', 'at', 'on', 'an'], 1, 'In, on, at'),
+      _DemoQuestion(18, 'The book is ___ the table.', ['on', 'in', 'at', 'a'], 0, 'In, on, at'),
+      _DemoQuestion(19, 'She is ___ engineer.', ['a', 'the', 'an', 'at'], 2, 'A or an'),
+      _DemoQuestion(20, 'I have ___ car.', ['an', 'a', 'on', 'in'], 1, 'A or an'),
+    ],
+    5: [
+      _DemoQuestion(21, 'What does "relax" mean?',
+          ['to rest and feel calm', 'to move through water', 'to make a picture', 'to go to work'],
+          0, 'Weekend plans'),
+      _DemoQuestion(22, 'They ___ happy.', ['was', 'were', 'is', 'am'], 1, 'Was and were'),
+      _DemoQuestion(23, 'I ___ at home yesterday.', ['were', 'are', 'was', 'be'], 2, 'Was and were'),
+      _DemoQuestion(24, 'What does "swim" mean?',
+          ['to look at words', 'to move through water', 'to rest', 'to cook food'],
+          1, 'Hobbies'),
+      _DemoQuestion(25, 'We ___ my grandmother on Sunday.', ['visit', 'paint', 'late', 'weekend'], 0, 'Weekend plans'),
     ],
   };
 
@@ -145,6 +181,16 @@ class DemoQuizRepository implements QuizRepository {
     // Promotion (same rule as the server's _promote)
     final before = await _learning.currentLevel();
     final isLastLevel = before.bandPosition >= before.levelsInBand;
+
+    // Shared demo state: XP, streak and activity (Home and Progress read it).
+    if (passed) _learning.store.quizzesPassed++;
+    _learning.store.record(
+      title: 'Level quiz: ${before.levelTitle}',
+      detail: '$score% · ${passed ? 'passed' : 'try again'}',
+      skill: Skill.grammar,
+      xp: passed ? quizXp : 5,
+      minutes: 6,
+    );
     if (passed && !isLastLevel) _learning.moveToNextLevel();
 
     return QuizResult(
