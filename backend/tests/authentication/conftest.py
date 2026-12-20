@@ -7,6 +7,7 @@ os.environ.setdefault("BACKEND_URL", "http://testserver")
 os.environ.setdefault("FRONTEND_URL", "http://localhost:3000")
 # The tests expect the Google callback to answer with JSON, whatever the real .env says
 os.environ["OAUTH_SUCCESS_REDIRECT"] = ""
+os.environ["SUPABASE_REDIRECT_URL"] = ""
 
 from types import SimpleNamespace  # noqa: E402
 
@@ -99,7 +100,8 @@ class FakeAuth:
         self._maybe_raise("reset_password_for_email")
 
     def verify_otp(self, params):
-        if params["token_hash"] != "good-hash":
+        self.f.calls.append(("verify_otp", params))
+        if params.get("token_hash") != "good-hash" and params.get("token") != "123456":
             raise AuthApiError("Token has expired or is invalid", 403, "otp_expired")
         return SimpleNamespace(user=make_user(), session=make_session())
 
@@ -126,7 +128,7 @@ class FakeSupabase:
     def table(self, _name):
         return FakeQuery(self.profile)
 
-    def anon_factory(self, storage=None):
+    def anon_factory(self, storage=None, flow_type="pkce"):
         self.last_storage = storage
         return self
 

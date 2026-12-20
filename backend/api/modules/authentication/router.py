@@ -94,10 +94,10 @@ def refresh(body: RefreshRequest, svc: AuthService = Depends(get_auth_service)):
              responses=E)
 def forgot_password(body: ForgotPasswordRequest, svc: AuthService = Depends(get_auth_service)):
     svc.forgot_password(body.email)
-    return ApiResponse(message="If an account exists for this email, a reset link has been sent")
+    return ApiResponse(message="If an account exists for this email, a reset code has been sent")
 
 
 @router.post("/reset-password", response_model=ApiResponse[None], summary="Set a new password", responses=E)
 def reset_password(body: ResetPasswordRequest, svc: AuthService = Depends(get_auth_service)):
-    svc.reset_password(body.token_hash, body.new_password)
+    svc.reset_password(body.new_password, body.token_hash, body.email, body.code)
     return ApiResponse(message="Password updated. Please log in with your new password")

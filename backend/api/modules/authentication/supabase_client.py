@@ -12,7 +12,9 @@ from supabase_auth import SyncMemoryStorage
 from api.modules.authentication.config import get_settings
 
 
-def new_anon_client(storage: SyncMemoryStorage | None = None) -> Client:
+def new_anon_client(storage: SyncMemoryStorage | None = None, flow_type: str = "pkce") -> Client:
+    """Google sign-in needs "pkce". Emails use "implicit", because the link or code may be
+    opened on another device, where the PKCE secret does not exist."""
     s = get_settings()
     return create_client(
         s.supabase_url,
@@ -20,7 +22,7 @@ def new_anon_client(storage: SyncMemoryStorage | None = None) -> Client:
         options=ClientOptions(
             auto_refresh_token=False,
             persist_session=False,
-            flow_type="pkce",
+            flow_type=flow_type,
             storage=storage or SyncMemoryStorage(),
         ),
     )

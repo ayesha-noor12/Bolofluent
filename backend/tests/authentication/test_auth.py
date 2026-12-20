@@ -1,8 +1,9 @@
+import pytest
 from supabase_auth.errors import AuthApiError
 
 from tests.authentication.conftest import make_session, make_user
 
-GOOD = {"full_name": "Ayesha Noor", "email": "ayesha@example.com", "password": "StrongPassword123!"}
+GOOD = {"full_name": "Ayesha", "email": "ayesha@gmail.com", "password": "StrongPassword123!"}
 
 
 # ---------- signup ----------
@@ -38,8 +39,21 @@ def test_signup_weak_password(client):
     assert "Password must contain" in r.json()["message"]
 
 
-def test_signup_bad_email(client):
-    assert client.post("/api/auth/signup", json={**GOOD, "email": "not-an-email"}).status_code == 422
+@pytest.mark.parametrize("email", ["not-an-email", "a@yahoo.com", "a@gmail.com.pk", "a@notgmail.com", "@gmail.com"])
+def test_signup_bad_email(client, fake, email):
+    assert client.post("/api/auth/signup", json={**GOOD, "email": email}).status_code == 422
+    assert not fake.calls
+
+
+@pytest.mark.parametrize("name", ["Ayesha1", "123", "Ayesha Noor", "Ayesha!", "A", ""])
+def test_signup_bad_name(client, name):
+    assert client.post("/api/auth/signup", json={**GOOD, "full_name": name}).status_code == 422
+
+
+@pytest.mark.parametrize("password", ["Short1!", "nouppercase1!", "NOLOWER123!", "NoNumber!!", "NoSpecial123",
+                                      "Only space 123"])
+def test_signup_password_rules(client, password):
+    assert client.post("/api/auth/signup", json={**GOOD, "password": password}).status_code == 422
 
 
 # ---------- login ----------
@@ -177,6 +191,26 @@ def test_reset_password_success(client, fake):
 def test_reset_password_expired_link(client):
     r = client.post("/api/auth/reset-password", json={"token_hash": "old", "new_password": "NewStrong123!"})
     assert r.status_code == 400 and "expired" in r.json()["message"]
+
+
+def test_reset_password_with_code(client, fake):
+    r = client.post("/api/auth/reset-password",
+                    json={"email": "Ayesha@gmail.com", "code": " 123456 ", "new_password": "NewStrong123!"})
+    assert r.status_code == 200
+    assert ("verify_otp", {"email": "ayesha@gmail.com", "token": "123456", "type": "recovery"}) in fake.calls
+    assert ("update_user", {"password": "NewStrong123!"}) in fake.calls
+
+
+def test_reset_password_wrong_code(client, fake):
+    r = client.post("/api/auth/reset-password",
+                    json={"email": "ayesha@gmail.com", "code": "999999", "new_password": "NewStrong123!"})
+    assert r.status_code == 400 and "expired" in r.json()["message"]
+    assert not [c for c in fake.calls if c[0] == "update_user"]
+
+
+@pytest.mark.parametrize("proof", [{}, {"email": "a@gmail.com"}, {"code": "123456"}])
+def test_reset_password_needs_email_and_code(client, proof):
+    assert client.post("/api/auth/reset-password", json={**proof, "new_password": "NewStrong123!"}).status_code == 422
 
 
 def test_reset_password_weak(client):

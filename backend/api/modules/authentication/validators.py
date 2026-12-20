@@ -15,12 +15,27 @@ def validate_password_strength(password: str) -> str:
         (r"[a-z]", "a lowercase letter"),
         (r"[A-Z]", "an uppercase letter"),
         (r"\d", "a number"),
-        (r"[^A-Za-z0-9]", "a special character"),
+        (r"[^\w\s]|_", "a special character"),  # a space does not count
     ]
     missing = [label for pattern, label in checks if not re.search(pattern, password)]
     if missing:
         raise ValueError("Password must contain " + ", ".join(missing))
     return password
+
+
+def validate_signup_name(name: str) -> str:
+    """Sign-up accepts one name made of letters only: no numbers, spaces or symbols."""
+    name = name.strip()
+    if not name.isalpha():
+        raise ValueError("Enter one name using letters only (no numbers, spaces or symbols)")
+    return clean_full_name(name)
+
+
+def validate_gmail(email: str) -> str:
+    email = email.lower()
+    if not email.endswith("@gmail.com"):
+        raise ValueError("Email must be a Gmail address ending in @gmail.com")
+    return email
 
 
 def clean_full_name(name: str) -> str:
