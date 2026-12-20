@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.modules.writing.schemas import TextCheckRequest
+from api.modules.writing.schemas import TextCheckRequest
 
 
 def test_blank_text_is_rejected():

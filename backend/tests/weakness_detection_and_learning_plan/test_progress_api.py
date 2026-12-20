@@ -2,9 +2,9 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
-from app.models.learning import Lesson, LessonProgress, Level
-from app.modules.weakness_detection_and_learning_plan.models import LearningPlan
-from app.modules.weakness_detection_and_learning_plan import analytics
+from database.tables.learning import Lesson, LessonProgress, Level
+from database.tables.learning_plan import LearningPlan
+from api.modules.weakness_detection_and_learning_plan import analytics
 from tests.conftest import LEARNER_ID, LONG_TEXT, OTHER_LEARNER_ID, login_as
 
 
@@ -161,7 +161,7 @@ def test_writing_weaknesses_share_one_writing_task_and_a_drill(client, test_db):
 
 
 def test_low_scores_get_a_foundation_plan(client, test_db):
-    from app.models.writing import WritingSubmission
+    from database.tables.writing import WritingSubmission
     write(client, 2)
     with test_db() as db:
         for submission in db.scalars(select(WritingSubmission)):

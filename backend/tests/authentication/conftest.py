@@ -14,12 +14,12 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from supabase_auth.errors import AuthApiError  # noqa: E402
 
-from app.modules.authentication.config import get_settings  # noqa: E402
-from app.main import app  # noqa: E402
-from app.modules.authentication.middleware import get_auth_service  # noqa: E402
-from app.modules.authentication.service import AuthService  # noqa: E402
+from api.modules.authentication.config import get_settings  # noqa: E402
+from api.main import app  # noqa: E402
+from api.modules.authentication.middleware import get_auth_service  # noqa: E402
+from api.modules.authentication.service import AuthService  # noqa: E402
 
-# app.main may already have read the real .env; use the test values above instead
+# api.main may already have read the real .env; use the test values above instead
 get_settings.cache_clear()
 
 VALID_TOKEN = "valid-access-token"

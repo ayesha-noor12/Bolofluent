@@ -9,3 +9,9 @@ __pycache__/
 venv/
 # Downloaded Hugging Face models (large; get them with python -m ml.download_grammar_model)
 ml/models/grammar_t5/
+ml/models/grammar_t5_finetuned/
+ml/models/grammar_try/
+
+# Datasets (licensed; recreate with python ml/grammar_data.py)
+ml/data/
+ml/models/grammar_samples.csv

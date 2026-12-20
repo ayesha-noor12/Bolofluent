@@ -6,15 +6,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-import app.models  # noqa: F401  (registers all tables)
-from app.ai.engine import AIEvaluationEngine, LevelEstimate, TextIssue
-from app.ai.provider import get_ai_engine
-from app.core.deps import get_current_user
-from app.db.base import Base
-from app.db.session import get_db
-from app.main import app
-from app.models.profile import Profile
-from app.models.writing import WritingTopic
+import database.tables  # noqa: F401  (registers all tables)
+from api.ai.engine import AIEvaluationEngine, LevelEstimate, TextIssue
+from api.ai.provider import get_ai_engine
+from api.core.deps import get_current_user
+from database.base import Base
+from database.connection import get_db
+from api.main import app
+from database.tables.profile import Profile
+from database.tables.writing import WritingTopic
 
 LEARNER_ID = uuid.UUID("00000000-0000-0000-0000-000000000001")
 OTHER_LEARNER_ID = uuid.UUID("00000000-0000-0000-0000-000000000002")

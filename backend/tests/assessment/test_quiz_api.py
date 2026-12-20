@@ -2,9 +2,9 @@ from datetime import timedelta
 
 import pytest
 
-from app.models.assessment import Question, QuizAttempt
-from app.models.learning import Lesson, Level
-from app.modules.assessment.service import utcnow
+from database.tables.assessment import Question, QuizAttempt
+from database.tables.learning import Lesson, Level
+from api.modules.assessment.service import utcnow
 from tests.conftest import OTHER_LEARNER_ID, login_as
 
 

@@ -2,14 +2,14 @@ import asyncio
 
 import pytest
 
-from app.ai.engine import AIEvaluationEngine, LevelEstimate, TextIssue
-from app.modules.writing.service import WritingValidationError, check_text
+from api.ai.engine import AIEvaluationEngine, LevelEstimate, TextIssue
+from api.modules.writing.service import WritingValidationError, check_text
 
 LONG_TEXT = "i has went to school yesterday and " + "it was a good day for me. " * 6
 
 
 class FakeEngine(AIEvaluationEngine):
-    """Pretends to be the AI engine, so the test needs no LanguageTool and no model."""
+    """Pretends to be the AI engine, so the test needs no real model."""
 
     async def check_grammar(self, text: str) -> list[TextIssue]:
         return [

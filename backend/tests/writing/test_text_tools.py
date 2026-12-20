@@ -1,5 +1,5 @@
-from app.modules.writing.schemas import IssueOut
-from app.modules.writing.text_tools import build_corrected_text, calculate_score, count_words
+from api.modules.writing.schemas import IssueOut
+from api.modules.writing.text_tools import build_corrected_text, calculate_score, count_words
 
 
 def make_issue(offset: int, length: int, suggestion: str | None) -> IssueOut:

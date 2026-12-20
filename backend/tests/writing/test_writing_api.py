@@ -1,6 +1,6 @@
 from sqlalchemy import select
 
-from app.models.writing import Weakness
+from database.tables.writing import Weakness
 from tests.conftest import LONG_TEXT, OTHER_LEARNER_ID, login_as
 
 

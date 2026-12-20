@@ -1,7 +1,7 @@
 import pytest
 
-from app.models.learning import Lesson, Level
-from app.models.level_profile import LevelProfile
+from database.tables.learning import Lesson, Level
+from database.tables.level_profile import LevelProfile
 from tests.conftest import LEARNER_ID, OTHER_LEARNER_ID, login_as
 
 
