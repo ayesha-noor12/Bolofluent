@@ -16,8 +16,10 @@ import '../data/auth_service.dart';
 import 'login_screen.dart';
 
 /// The first route of the app (UI_SPEC §5):
-/// Splash → Onboarding (first launch, logged out) → Log in, or Setup (setup not done), or AppShell.
-/// Later launches with onboarding already seen go straight to Log in.
+/// Splash → logged in? → Setup (setup not done) or AppShell.
+///        → logged out? → Onboarding → Log in.
+/// Logging in or out is the ONLY thing that decides this: onboarding shows again after every
+/// sign-out, the same as a fresh start, not just the very first launch ever.
 ///
 /// On every login or logout it also closes all pushed screens (Login, Verify code, a lesson …),
 /// so the right root screen is visible and nothing old stays on top of it.
@@ -48,21 +50,16 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   late final OnboardingStore _store = widget.onboardingStore ?? FileOnboardingStore();
   bool _splashFinished = false;   // the splash played its timeline and its exit
-  bool _checked = false;          // the onboarding marker has been read
-  bool get _splashDone => _splashFinished && _checked;
-  bool _onboardingSeen = true;
-  late final Future<void> _startupCheck;
+  bool get _splashDone => _splashFinished;
+  // Only "logged in or not" decides whether onboarding shows (not a persisted "seen before" flag):
+  // it starts false on every cold start and every sign-out, so a logged-out learner always sees
+  // it; finishing it (Skip/Get started) flips this to true for the rest of this app run.
+  bool _onboardingSeen = false;
   StreamSubscription<AuthState>? _authChanges;
 
   @override
   void initState() {
     super.initState();
-    // Supabase restores the saved session during initialize(), so it is ready when the splash ends.
-    _startupCheck = _store.seen().then((seen) {
-      if (mounted) setState(() => _onboardingSeen = seen);
-    }, onError: (Object _) {}).whenComplete(() {
-      if (mounted) setState(() => _checked = true);     // also after a read error: never stuck on the splash
-    });
     _authChanges = AuthService.instance.changes.listen(_onAuthChange);
   }
 
@@ -79,16 +76,19 @@ class _AuthGateState extends State<AuthGate> {
     if (state.event == AuthChangeEvent.signedIn || state.event == AuthChangeEvent.signedOut) {
       appNavigatorKey.currentState?.popUntil((route) => route.isFirst);
     }
+    if (state.event == AuthChangeEvent.signedOut) {
+      _onboardingSeen = false;    // logging out shows onboarding again, like a fresh start
+    }
     // Session or profile may have changed (e.g. "userUpdated" after setup_done) → pick the root again.
     if (mounted) setState(() {});
   }
 
   Widget _rootScreen() {
     if (!_splashDone) {
-      // The splash leaves only after its timeline AND this start-up check have finished.
+      // Supabase restores the saved session during initialize() (awaited before runApp), so
+      // the session is already known here: nothing else to wait for besides the timeline.
       return SplashScreen(
         key: const ValueKey('splash'),
-        ready: _startupCheck,
         onFinished: () {
           if (mounted) setState(() => _splashFinished = true);
         },
